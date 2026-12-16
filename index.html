@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fresha Email Translation Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a short intro and a control bar, then two panes filling the rest of the window:
+   the email (one version at a time, or line by line) on the left, the Google Form on the right.
+   Each pane scrolls on its own. Below 1000px the panes stack and the page scrolls normally. */
+:root {
+  --bg: #f6f6f8; --surface: #ffffff; --fg: #1b1b22; --muted: #62626f; --line: #e1e1e8;
+  --accent: #3b3bd1; --accent-fg: #ffffff; --accent-soft: #e9e9fb; --same: #f0f0f3;
+  --warn-bg: #ffe14d; --warn-fg: #231c00; --warn-line: #e0b800;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121217; --surface: #1b1b22; --fg: #ececf2; --muted: #a0a0ae; --line: #2e2e39;
+    --accent: #9c9cff; --accent-fg: #14142b; --accent-soft: #26264a; --same: #17171d;
+    --warn-bg: #ffd60a; --warn-fg: #1f1800; --warn-line: #ffe566; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121217; --surface: #1b1b22; --fg: #ececf2; --muted: #a0a0ae; --line: #2e2e39;
+  --accent: #9c9cff; --accent-fg: #14142b; --accent-soft: #26264a; --same: #17171d;
+    --warn-bg: #ffd60a; --warn-fg: #1f1800; --warn-line: #ffe566; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; display: flex; flex-direction: column; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 700px) { .wrap { padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); } }
+
+header.intro { padding-block: 16px 12px; display: grid; gap: 4px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 1.2; margin: 0; text-wrap: balance; }
+.intro p { margin: 0; color: var(--muted); max-width: 110ch; font-size: 14px; }
+
+.bar { background: var(--surface); border-block: 1px solid var(--line); }
+.bar-inner { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: end; padding-block: 10px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+select#version { font-weight: 600; min-width: 200px; border-color: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--fg); padding: 7px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field[hidden] { display: none; }
+
+.img-note { background: var(--warn-bg); color: var(--warn-fg); border-bottom: 2px solid var(--warn-line); }
+.img-note-inner { display: flex; gap: 12px; align-items: center; padding-block: 10px; }
+.img-note svg { flex: none; width: 26px; height: 26px; }
+.img-note p { margin: 0; font-size: 16px; line-height: 1.4; }
+.img-note b { font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+
+.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 40%); }
+.pane { min-height: 0; overflow: auto; }
+.email-pane { padding-block: 16px 32px; }
+.form-pane { border-left: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; }
+
+.frame { max-width: 640px; margin-inline: auto; background: #ffffff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.frame iframe { display: block; width: 100%; height: 1400px; border: 0; }
+.now { max-width: 640px; margin: 0 auto 10px; font-family: var(--font-display); font-size: 17px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+.now small { font-family: var(--font-body); font-size: 13px; font-weight: 400; color: var(--muted); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table.lines { border-collapse: collapse; width: 100%; min-width: 980px; font-size: 14px; }
+.lines th, .lines td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: pre-line; }
+.lines thead th { font-family: var(--font-display); font-size: 15px; font-weight: 600; background: var(--surface); position: sticky; top: 0; }
+.lines td.n { width: 64px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lines td.src { color: var(--muted); width: 18%; }
+.lines tr.same td:not(.n):not(.src) { background: var(--same); color: var(--muted); }
+.chip { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; margin-top: 6px; white-space: nowrap; }
+.legend { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+b { font-weight: 600; }
+.error { color: var(--muted); padding: 24px 0; }
+
+.form-head { padding: 14px 20px 10px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+.form-head h2 { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin: 0; }
+.form-head p { margin: 0; color: var(--muted); font-size: 13px; }
+.form-head a { color: var(--accent); font-weight: 600; }
+.form-frame { flex: 1; width: 100%; min-height: 600px; border: 0; background: #fff; }
+.form-link { margin: 20px; display: grid; gap: 12px; justify-items: start; }
+.form-link p { margin: 0; color: var(--muted); max-width: 60ch; }
+.primary { font: inherit; font-weight: 600; text-decoration: none; border-radius: 8px; padding: 10px 18px; background: var(--accent); color: var(--accent-fg) !important; }
+.notice { margin: 20px; background: var(--same); border-radius: 8px; padding: 12px 14px; color: var(--muted); }
+
+@media (max-width: 1000px) {
+  html, body { height: auto; }
+  body { display: block; }
+  .bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+  .workspace { display: block; }
+  .pane { overflow: visible; }
+  .form-pane { border-left: 0; border-top: 1px solid var(--line); }
+  .form-frame { height: 2400px; flex: none; }
+  .frame { max-width: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="intro wrap">
+  <h1>Black Friday email: translation review</h1>
+  <p>There are four translations of this email in your language. Use <b>Showing</b> to switch between them and the English original, and fill in the form on the right as you go. Only the text is being reviewed. The numbers 1 to 4 are labels only: they say nothing about quality or how a translation was made.</p>
+</header>
+
+<div class="bar">
+  <div class="bar-inner wrap">
+    <label class="field" for="locale">
+      <span class="label">Language</span>
+      <select id="locale"></select>
+    </label>
+    <div class="field">
+      <span class="label">View</span>
+      <div class="seg" id="views" role="group" aria-label="View">
+        <button type="button" data-view="rendered" aria-pressed="true">Full email</button>
+        <button type="button" data-view="lines" aria-pressed="false">Line by line</button>
+      </div>
+    </div>
+    <label class="field" for="version" id="version-field">
+      <span class="label">Showing</span>
+      <select id="version">
+        <option value="en">English original</option>
+        <option value="1">Translation 1</option>
+        <option value="2">Translation 2</option>
+        <option value="3">Translation 3</option>
+        <option value="4">Translation 4</option>
+      </select>
+    </label>
+  </div>
+</div>
+
+<div class="img-note" role="note">
+  <div class="img-note-inner wrap">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 1 21h22L12 2Zm0 5.5 7.5 12h-15L12 7.5ZM11 11v4h2v-4h-2Zm0 5.5v2h2v-2h-2Z"/></svg>
+    <p><b>Review the text only. Ignore the images.</b> The images are exactly the same in all four translations, so they must not affect your answers.</p>
+  </div>
+</div>
+
+<div class="workspace">
+  <main class="pane email-pane wrap" id="main"><p class="error">Loading translations…</p></main>
+  <aside class="pane form-pane" id="review" aria-label="Review form"></aside>
+</div>
+
+<script>
+/* The Google Form that collects reviews.
+   url           the form's viewform link
+   languageEntry the prefill field for the Language question */
+const FORM = {
+  url: 'https://docs.google.com/forms/d/e/1FAIpQLScs-XlvrTjGpiX7HkkKZZsAZysqrRUM_Fv6_T4NzyBJ1Wpzpw/viewform',
+  languageEntry: 'entry.2091031886',
+};
+/* true: the form sits in the right-hand pane. false: the pane links to it instead
+   (for hosts that can't embed other websites, such as claude.ai). */
+const EMBED_FORM = true;
+
+const LOCALE_NAMES = {
+  'es-ES': 'Spanish (Spain)', 'es-MX': 'Spanish (Mexico)', 'fr-FR': 'French (France)', 'fr-CA': 'French (Canada)',
+  'pt-BR': 'Portuguese (Brazil)', 'pt-PT': 'Portuguese (Portugal)', 'da-DK': 'Danish', 'fi-FI': 'Finnish',
+  'nb-NO': 'Norwegian', 'nl-NL': 'Dutch', 'sv-SE': 'Swedish', 'it-IT': 'Italian', 'de-DE': 'German',
+  'el-GR': 'Greek', 'pl-PL': 'Polish', 'ja-JP': 'Japanese', 'vi-VN': 'Vietnamese', 'zh-CN': 'Chinese (Simplified)',
+  'id-ID': 'Indonesian', 'th-TH': 'Thai', 'ar': 'Arabic', 'ms-MY': 'Malay', 'zh-HK': 'Chinese (Traditional, Hong Kong)',
+  'ru-RU': 'Russian', 'bg-BG': 'Bulgarian', 'ro-RO': 'Romanian', 'hr-HR': 'Croatian', 'hu-HU': 'Hungarian',
+  'ko-KR': 'Korean', 'tr-TR': 'Turkish', 'sq-AL': 'Albanian', 'sr-Latn': 'Serbian (Latin)', 'cs-CZ': 'Czech', 'uk-UA': 'Ukrainian',
+};
+const RTL = new Set(['ar']);
+const NUMS = ['1', '2', '3', '4'];
+const state = { locale: null, view: 'rendered', version: '1' };
+let data;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => esc(s).replace(/«b»/g, '<b>').replace(/«\/b»/g, '</b>');
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+const langName = l => LOCALE_NAMES[l] || l;
+
+function fitFrame(iframe) {
+  try {
+    const doc = iframe.contentDocument;
+    const h = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+    if (h > 0) iframe.style.height = h + 'px';
+  } catch {}
+}
+
+function renderRendered() {
+  const en = state.version === 'en';
+  const file = en ? 'emails/en.html' : `emails/${state.locale}-${state.version}.html`;
+  const title = en ? 'English original' : `Translation ${state.version}`;
+  const scroll = $('#main').scrollTop;  // keep the reader's place when switching versions
+  $('#main').innerHTML = `
+    <div class="now">${esc(title)} <small>${esc(en ? 'Source' : langName(state.locale))}</small></div>
+    <div class="frame"><iframe title="${esc(title)}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>`;
+  const f = $('.frame iframe');
+  f.addEventListener('load', () => { fitFrame(f); $('#main').scrollTop = scroll; setTimeout(() => fitFrame(f), 600); });
+  emailHtml(file).then(h => { f.srcdoc = h; })
+    .catch(() => { $('.frame').innerHTML = '<p class="error">This email could not be loaded. Reload the page to try again.</p>'; });
+}
+
+const htmlCache = new Map();
+function emailHtml(file) {
+  if (!htmlCache.has(file)) {
+    const base = new URL(file.replace(/[^/]*$/, ''), location.href).href;
+    htmlCache.set(file, fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(h => h.replace(/<head([^>]*)>/i, `<head$1><base href="${base}" target="_blank">`)));
+  }
+  return htmlCache.get(file);
+}
+
+function renderLines() {
+  const tr = data.translations[state.locale];
+  const dir = RTL.has(state.locale) ? ' dir="rtl"' : '';
+  const rows = data.source.map((src, i) => {
+    const vals = NUMS.map(n => tr[n][i]);
+    const same = vals.every(v => v === vals[0]);
+    return `<tr class="${same ? 'same' : ''}">
+      <td class="n">${i === 0 ? 'Subject' : i === 1 ? 'Preview' : i - 1}</td>
+      <td class="src">${fmt(src)}</td>
+      ${vals.map((v, k) => `<td${dir}>${fmt(v)}${same && k === 0 ? '<br><span class="chip">Same in all four</span>' : ''}</td>`).join('')}
+    </tr>`;
+  }).join('');
+  $('#main').innerHTML = `
+    <p class="legend">Every block of text in the email, in order: subject line, preview text, then the email body. Greyed rows read the same in all four translations.</p>
+    <div class="table-wrap"><table class="lines">
+      <thead><tr><th>#</th><th>English original</th>${NUMS.map(n => `<th>Translation ${n}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function formUrl(embedded) {
+  const u = new URL(FORM.url);
+  u.searchParams.set('usp', 'pp_url');
+  if (FORM.languageEntry) u.searchParams.set(FORM.languageEntry, langName(state.locale));
+  if (embedded) u.searchParams.set('embedded', 'true');
+  return u.href;
+}
+
+function renderReview() {
+  const lang = langName(state.locale);
+  if (!FORM.url) { $('#review').innerHTML = `<p class="notice">The review form will appear here.</p>`; return; }
+  if (!EMBED_FORM) {
+    $('#review').innerHTML = `
+      <div class="form-head"><h2>Your review: ${esc(lang)}</h2></div>
+      <div class="form-link">
+        <p>The form opens in a new tab with ${esc(lang)} already selected. Put the two windows side by side so you can read the email while you answer.</p>
+        <a class="primary" href="${esc(formUrl(false))}" target="_blank" rel="noopener">Open the review form</a>
+      </div>`;
+    return;
+  }
+  $('#review').innerHTML = `
+    <div class="form-head">
+      <h2>Your review: ${esc(lang)}</h2>
+      <p>${esc(lang)} is already selected in the form. <a href="${esc(formUrl(false))}" target="_blank" rel="noopener">Open in a new tab</a></p>
+    </div>
+    <iframe class="form-frame" src="${esc(formUrl(true))}" title="Review form for ${esc(lang)}">Loading…</iframe>`;
+}
+
+let lastLocale = null;
+function render() {
+  $('#locale').value = state.locale;
+  $('#version').value = state.version;
+  $('#version-field').hidden = state.view !== 'rendered';
+  document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+  if (state.view === 'rendered') renderRendered(); else renderLines();
+  if (state.locale !== lastLocale) { lastLocale = state.locale; renderReview(); }
+}
+
+function pickLocale(hash) {
+  const h = (hash || '').replace(/^#/, '');
+  return data.locales.includes(h) ? h : null;
+}
+
+async function start() {
+  try {
+    data = await (await fetch('data.json')).json();
+  } catch {
+    $('#main').innerHTML = '<p class="error">The translations could not be loaded. Reload the page to try again.</p>';
+    return;
+  }
+  $('#locale').innerHTML = data.locales.map(l => `<option value="${l}">${esc(langName(l))}</option>`).join('');
+  state.locale = pickLocale(location.hash) || (data.locales.includes(store.get('locale')) ? store.get('locale') : data.locales[0]);
+
+  $('#locale').addEventListener('change', e => {
+    state.locale = e.target.value; store.set('locale', state.locale);
+    history.replaceState(null, '', '#' + state.locale); render();
+  });
+  $('#version').addEventListener('change', e => { state.version = e.target.value; render(); });
+  $('#views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.view = b.dataset.view; render(); } });
+  window.addEventListener('hashchange', () => { const l = pickLocale(location.hash); if (l && l !== state.locale) { state.locale = l; render(); } });
+  render();
+}
+start();
+</script>
+</body>
+</html>
