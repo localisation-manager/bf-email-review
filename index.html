@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Fresha Email Translation Review</title>
+<title>Lara Think test</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
@@ -169,8 +169,9 @@ const LOCALE_NAMES = {
   'id-ID': 'Indonesian', 'th-TH': 'Thai', 'ar': 'Arabic', 'ms-MY': 'Malay', 'zh-HK': 'Chinese (Traditional, Hong Kong)',
   'ru-RU': 'Russian', 'bg-BG': 'Bulgarian', 'ro-RO': 'Romanian', 'hr-HR': 'Croatian', 'hu-HU': 'Hungarian',
   'ko-KR': 'Korean', 'tr-TR': 'Turkish', 'sq-AL': 'Albanian', 'sr-Latn': 'Serbian (Latin)', 'cs-CZ': 'Czech', 'uk-UA': 'Ukrainian',
+  'he-IL': 'Hebrew',
 };
-const RTL = new Set(['ar']);
+const RTL = new Set(['ar', 'he-IL']);
 const NUMS = ['1', '2', '3', '4'];
 const state = { locale: null, view: 'rendered', version: '1' };
 let data;
@@ -286,6 +287,7 @@ async function start() {
     $('#main').innerHTML = '<p class="error">The translations could not be loaded. Reload the page to try again.</p>';
     return;
   }
+  data.locales.sort((a, b) => langName(a).localeCompare(langName(b), 'en'));
   $('#locale').innerHTML = data.locales.map(l => `<option value="${l}">${esc(langName(l))}</option>`).join('');
   state.locale = pickLocale(location.hash) || (data.locales.includes(store.get('locale')) ? store.get('locale') : data.locales[0]);
 
