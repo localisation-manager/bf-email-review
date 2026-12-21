@@ -211,7 +211,7 @@ const htmlCache = new Map();
 function emailHtml(file) {
   if (!htmlCache.has(file)) {
     const base = new URL(file.replace(/[^/]*$/, ''), location.href).href;
-    htmlCache.set(file, fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    htmlCache.set(file, fetch(file, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
       .then(h => h.replace(/<head([^>]*)>/i, `<head$1><base href="${base}" target="_blank">`)));
   }
   return htmlCache.get(file);
@@ -282,7 +282,7 @@ function pickLocale(hash) {
 
 async function start() {
   try {
-    data = await (await fetch('data.json')).json();
+    data = await (await fetch('data.json', { cache: 'no-cache' })).json();
   } catch {
     $('#main').innerHTML = '<p class="error">The translations could not be loaded. Reload the page to try again.</p>';
     return;
